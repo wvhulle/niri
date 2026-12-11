@@ -3,7 +3,8 @@ use std::time::Duration;
 
 use calloop::timer::Timer;
 use calloop::{LoopHandle, RegistrationToken};
-use niri_config::{Color, Config, CornerRadius, GradientInterpolation, WindowRule};
+use niri_config::utils::MergeWith as _;
+use niri_config::{BorderRule, Color, Config, CornerRadius, GradientInterpolation, WindowRule};
 use smithay::backend::renderer::element::surface::WaylandSurfaceRenderElement;
 use smithay::backend::renderer::element::Kind;
 use smithay::backend::renderer::gles::GlesRenderer;
@@ -93,6 +94,8 @@ pub struct Mapped {
 
     /// Whether this has an urgent indicator.
     is_urgent: bool,
+
+    border_color_override: BorderColorOverride,
 
     /// Whether this window has the keyboard focus.
     is_focused: bool,
@@ -295,6 +298,12 @@ enum Suspend {
     Suspended,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BorderColorOverride {
+    WindowRules,
+    Colored(Color),
+}
+
 impl Mapped {
     pub fn new(window: Window, rules: ResolvedWindowRules, hook: HookId, config: &Config) -> Self {
         let surface = window.wl_surface().expect("no X11 support");
@@ -310,6 +319,7 @@ impl Mapped {
             needs_frame_callback: false,
             offscreen_data: RefCell::new(None),
             is_urgent: false,
+            border_color_override: BorderColorOverride::WindowRules,
             is_focused: false,
             is_active_in_column: true,
             is_floating: false,
@@ -349,7 +359,15 @@ impl Mapped {
     pub fn recompute_window_rules(&mut self, rules: &[WindowRule], is_at_startup: bool) -> bool {
         self.need_to_recompute_rules = false;
 
-        let new_rules = ResolvedWindowRules::compute(rules, WindowRef::Mapped(self), is_at_startup);
+        let mut new_rules =
+            ResolvedWindowRules::compute(rules, WindowRef::Mapped(self), is_at_startup);
+        if let BorderColorOverride::Colored(override_color) = self.border_color_override {
+            new_rules.border.merge_with(&BorderRule {
+                active_color: Some(override_color),
+                inactive_color: Some(override_color),
+                ..BorderRule::default()
+            });
+        }
         if new_rules == self.rules {
             return false;
         }
@@ -626,6 +644,11 @@ impl Mapped {
 
     pub fn is_urgent(&self) -> bool {
         self.is_urgent
+    }
+
+    pub fn override_border_color(&mut self, border_color_override: BorderColorOverride) {
+        self.need_to_recompute_rules |= self.border_color_override != border_color_override;
+        self.border_color_override = border_color_override;
     }
 
     /// Returns the physical bbox needed to fit a screenshot of this window.
