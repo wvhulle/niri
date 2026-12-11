@@ -723,6 +723,13 @@ fn print_window(window: &Window) {
         println!("  App ID: (unset)");
     }
 
+    if window.tags.is_empty() {
+        println!("  Tags: (none)");
+    } else {
+        let quoted_tags: Vec<_> = window.tags.iter().map(|tag| format!("\"{tag}\"")).collect();
+        println!("  Tags: {}", quoted_tags.join(", "));
+    }
+
     println!(
         "  Is floating: {}",
         if window.is_floating { "yes" } else { "no" }

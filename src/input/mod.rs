@@ -2787,6 +2787,17 @@ impl State {
                 }
                 self.niri.queue_redraw_all();
             }
+            Action::SetWindowTags { id, tags } => {
+                let tagged_window = self.niri.layout.workspaces_mut().find_map(|workspace| {
+                    workspace
+                        .windows_mut()
+                        .find(|candidate| candidate.id().get() == id)
+                });
+                if let Some(tagged_window) = tagged_window {
+                    tagged_window.set_tags(tags);
+                }
+                self.niri.queue_redraw_all();
+            }
             Action::UnsetWindowUrgent(id) => {
                 let window = self
                     .niri
