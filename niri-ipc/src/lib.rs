@@ -1184,6 +1184,23 @@ pub enum Action {
         #[cfg_attr(feature = "clap", arg(long))]
         id: u64,
     },
+    /// Override the active and inactive border color of a window.
+    ///
+    /// The override takes precedence over window rules and persists across config reloads.
+    SetWindowBorderColor {
+        /// Id of the window to color.
+        #[cfg_attr(feature = "clap", arg(long))]
+        id: u64,
+        /// CSS color for the border, for example `#ff0000` or `rgb(255, 0, 0)`.
+        #[cfg_attr(feature = "clap", arg(long))]
+        color: String,
+    },
+    /// Remove the border color override of a window, so window rules apply again.
+    UnsetWindowBorderColor {
+        /// Id of the window to restore.
+        #[cfg_attr(feature = "clap", arg(long))]
+        id: u64,
+    },
     /// Reload the config file.
     ///
     /// Can be useful for scripts changing the config file, to avoid waiting the small duration for

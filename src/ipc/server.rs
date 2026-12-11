@@ -486,6 +486,12 @@ fn validate_action(action: &Action) -> Result<(), String> {
         }
     }
 
+    if let Action::SetWindowBorderColor { color, .. } = action {
+        if let Err(parse_error) = color.parse::<niri_config::Color>() {
+            return Err(format!("invalid color {color}: {parse_error}"));
+        }
+    }
+
     Ok(())
 }
 

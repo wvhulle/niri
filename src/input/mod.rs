@@ -63,7 +63,7 @@ use crate::niri::{CastTarget, Niri, PointerVisibility, State};
 use crate::ui::mru::{WindowMru, WindowMruUi};
 use crate::ui::screenshot_ui::ScreenshotUi;
 use crate::utils::{center, get_monotonic_time, with_toplevel_role, CastSessionId, ResizeEdge};
-use crate::window::mapped::MappedId;
+use crate::window::mapped::{BorderColorOverride, MappedId};
 use crate::window::Mapped;
 
 pub mod backend_ext;
@@ -951,6 +951,22 @@ impl State {
         for bind in binds {
             self.handle_bind(bind, false, time);
         }
+    }
+
+    fn override_window_border_color(
+        &mut self,
+        window_id: u64,
+        border_color_override: BorderColorOverride,
+    ) {
+        let overridden_window = self.niri.layout.workspaces_mut().find_map(|workspace| {
+            workspace
+                .windows_mut()
+                .find(|candidate| candidate.id().get() == window_id)
+        });
+        if let Some(overridden_window) = overridden_window {
+            overridden_window.override_border_color(border_color_override);
+        }
+        self.niri.queue_redraw_all();
     }
 
     pub fn do_action(&mut self, action: Action, allow_when_locked: bool, time: InputTime) {
@@ -2786,6 +2802,12 @@ impl State {
                     window.set_urgent(true);
                 }
                 self.niri.queue_redraw_all();
+            }
+            Action::SetWindowBorderColor { id, color } => {
+                self.override_window_border_color(id, BorderColorOverride::Colored(color));
+            }
+            Action::UnsetWindowBorderColor(id) => {
+                self.override_window_border_color(id, BorderColorOverride::WindowRules);
             }
             Action::UnsetWindowUrgent(id) => {
                 let window = self
