@@ -1,4 +1,5 @@
 use std::cell::{Cell, Ref, RefCell};
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use niri_config::{Color, Config, CornerRadius, GradientInterpolation, WindowRule};
@@ -87,6 +88,8 @@ pub struct Mapped {
 
     /// Whether this has an urgent indicator.
     is_urgent: bool,
+
+    tags: BTreeSet<String>,
 
     /// Whether this window has the keyboard focus.
     is_focused: bool,
@@ -290,6 +293,7 @@ impl Mapped {
             needs_frame_callback: false,
             offscreen_data: RefCell::new(None),
             is_urgent: false,
+            tags: BTreeSet::new(),
             is_focused: false,
             is_active_in_column: true,
             is_floating: false,
@@ -605,6 +609,15 @@ impl Mapped {
 
     pub fn is_urgent(&self) -> bool {
         self.is_urgent
+    }
+
+    pub fn tags(&self) -> &BTreeSet<String> {
+        &self.tags
+    }
+
+    pub fn set_tags(&mut self, tags: BTreeSet<String>) {
+        self.need_to_recompute_rules |= self.tags != tags;
+        self.tags = tags;
     }
 
     /// Returns the physical bbox needed to fit a screenshot of this window.

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::str::FromStr;
 use std::time::Duration;
 
@@ -548,6 +549,11 @@ pub enum Action {
     #[knuffel(skip)]
     UnsetWindowUrgent(u64),
     #[knuffel(skip)]
+    SetWindowTags {
+        id: u64,
+        tags: BTreeSet<String>,
+    },
+    #[knuffel(skip)]
     LoadConfigFile(#[knuffel(argument)] Option<String>),
     #[knuffel(skip)]
     MruAdvance {
@@ -943,6 +949,10 @@ impl From<niri_ipc::Action> for Action {
             niri_ipc::Action::ToggleWindowUrgent { id } => Self::ToggleWindowUrgent(id),
             niri_ipc::Action::SetWindowUrgent { id } => Self::SetWindowUrgent(id),
             niri_ipc::Action::UnsetWindowUrgent { id } => Self::UnsetWindowUrgent(id),
+            niri_ipc::Action::SetWindowTags { id, tags } => Self::SetWindowTags {
+                id,
+                tags: tags.into_iter().collect(),
+            },
             niri_ipc::Action::LoadConfigFile { path } => Self::LoadConfigFile(path),
             niri_ipc::Action::ForceSendFrameCallbacks {} => Self::ForceSendFrameCallbacks,
         }

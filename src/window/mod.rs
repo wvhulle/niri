@@ -1,4 +1,5 @@
 use std::cmp::{max, min};
+use std::collections::BTreeSet;
 
 use niri_config::utils::MergeWith as _;
 use niri_config::window_rule::{Match, OnXdgActivate, VrrRule, WindowRule};
@@ -158,6 +159,14 @@ impl<'a> WindowRef<'a> {
         match self {
             WindowRef::Unmapped(_) => false,
             WindowRef::Mapped(mapped) => mapped.is_urgent(),
+        }
+    }
+
+    pub fn tags(self) -> &'a BTreeSet<String> {
+        static UNMAPPED_WINDOW_TAGS: BTreeSet<String> = BTreeSet::new();
+        match self {
+            WindowRef::Unmapped(_) => &UNMAPPED_WINDOW_TAGS,
+            WindowRef::Mapped(mapped) => mapped.tags(),
         }
     }
 
@@ -467,6 +476,12 @@ fn window_matches(window: WindowRef, role: &XdgToplevelSurfaceRoleAttributes, m:
 
     if let Some(is_window_cast_target) = m.is_window_cast_target {
         if window.is_window_cast_target() != is_window_cast_target {
+            return false;
+        }
+    }
+
+    if let Some(tag_re) = &m.tag {
+        if !window.tags().iter().any(|tag| tag_re.0.is_match(tag)) {
             return false;
         }
     }

@@ -37,6 +37,7 @@ window-rule {
     match is-window-cast-target=true
     match is-urgent=true
     match at-startup=true
+    match tag="^build-failed$"
 
     // Properties that apply once upon window opening.
     default-column-width { proportion 0.75; }
@@ -340,6 +341,31 @@ window-rule {
     match at-startup=true
     open-on-output "HDMI-A-1"
 }
+```
+
+#### `tag`
+
+<sup>Since: next release</sup>
+
+Matches windows that have at least one tag matching this regular expression, with the same syntax as `title` and `app-id`.
+Windows have no tags until a program sets them over IPC with `niri msg action set-window-tags`, which replaces all tags of a window.
+`niri msg windows` lists the tags of each window.
+
+```kdl
+// Color the border of windows tagged build-failed.
+window-rule {
+    match tag="^build-failed$"
+
+    border {
+        active-color "#f38ba8"
+        inactive-color "#7d0d2d"
+    }
+}
+```
+
+```sh
+niri msg action set-window-tags --id 12 --tag build-failed
+niri msg action set-window-tags --id 12
 ```
 
 ### Window Opening Properties

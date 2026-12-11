@@ -1184,6 +1184,17 @@ pub enum Action {
         #[cfg_attr(feature = "clap", arg(long))]
         id: u64,
     },
+    /// Replace the tags of a window, which window rules match with a `tag` regex.
+    ///
+    /// Passing no tags removes all tags from the window.
+    SetWindowTags {
+        /// Id of the window to tag.
+        #[cfg_attr(feature = "clap", arg(long))]
+        id: u64,
+        /// Tag to set on the window; repeat to set several.
+        #[cfg_attr(feature = "clap", arg(long = "tag"))]
+        tags: Vec<String>,
+    },
     /// Reload the config file.
     ///
     /// Can be useful for scripts changing the config file, to avoid waiting the small duration for
@@ -1640,6 +1651,9 @@ pub struct Window {
     pub is_floating: bool,
     /// Whether this window requests your attention.
     pub is_urgent: bool,
+    /// Tags set on this window over IPC, in sorted order.
+    #[serde(default)]
+    pub tags: Vec<String>,
     /// Position- and size-related properties of the window.
     pub layout: WindowLayout,
     /// Timestamp when the window was most recently focused.
