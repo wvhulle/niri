@@ -735,7 +735,7 @@ impl Mapped {
         };
         let old = labels.insert(name, value.clone());
 
-        let changed = old.is_some_and(|v| v != value);
+        let changed = old.as_ref() != Some(&value);
 
         self.need_to_recompute_rules |= changed;
     }
