@@ -111,6 +111,12 @@ pub enum Msg {
     OverviewState,
     /// List screencasts.
     Casts,
+    /// List window labels
+    WindowLabels {
+        /// Window id
+        #[arg()]
+        id: u64,
+    },
     /// Send a raw JSON request to the compositor, reading from stdin.
     RawRequest,
 }
