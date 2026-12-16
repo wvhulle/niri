@@ -460,6 +460,16 @@ async fn process(ctx: &ClientCtx, request: Request) -> Reply {
             let casts = state.casts.casts.values().cloned().collect();
             Response::Casts(casts)
         }
+        Request::WindowLabels { id } => {
+            let state = ctx.event_stream_state.borrow();
+            Response::WindowLabels(
+                state
+                    .windows
+                    .windows
+                    .get(&id)
+                    .and_then(|w| w.labels.clone()),
+            )
+        }
     };
 
     Ok(response)
@@ -484,6 +494,12 @@ fn validate_action(action: &Action) -> Result<(), String> {
         let p = Path::new(path);
         if !p.is_file() {
             return Err(format!("path does not point to a file: {path}"));
+        }
+    }
+
+    if let Action::SetWindowBorderColor { color, .. } = action {
+        if let Err(parse_error) = color.parse::<niri_config::Color>() {
+            return Err(format!("invalid color {color}: {parse_error}"));
         }
     }
 
@@ -533,6 +549,7 @@ fn make_ipc_window(
         is_urgent: mapped.is_urgent(),
         layout,
         focus_timestamp: mapped.get_focus_timestamp().map(Timestamp::from),
+        labels: mapped.labels().cloned(),
     })
 }
 
@@ -723,8 +740,9 @@ impl State {
             };
 
             let workspace_id = ws_id.map(|id| id.get());
-            let mut changed =
-                ipc_win.workspace_id != workspace_id || ipc_win.is_floating != mapped.is_floating();
+            let mut changed = ipc_win.workspace_id != workspace_id
+                || ipc_win.is_floating != mapped.is_floating()
+                || ipc_win.labels.as_ref() != mapped.labels();
 
             changed |= with_toplevel_role(mapped.toplevel(), |role| {
                 ipc_win.title != role.title || ipc_win.app_id != role.app_id
